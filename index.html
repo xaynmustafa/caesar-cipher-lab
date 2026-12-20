@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Caesar Cipher Lab — Information Security Project</title>
+<meta name="description" content="An interactive study of the Caesar cipher: live encrypt and decrypt, brute force, frequency analysis, limitations, countermeasures and real-life uses.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ivory:#f7f1e3; --marble:#fdfaf2; --paper:#fffdf7;
+  --ink:#2b1a12; --soft:#6f5b4a;
+  --crimson:#7a1220; --crimson2:#9c1b2e; --crimson-deep:#4d0a14;
+  --gold:#b8862f; --gold2:#d9a94e; --gold-pale:#f0dcb2;
+  --line:#e3d3b4; --good:#2f6b4f; --bad:#9b2c2c;
+  --shadow:0 18px 45px rgba(77,10,20,.14);
+  --shadow-sm:0 6px 20px rgba(77,10,20,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{
+  margin:0;color:var(--ink);
+  font:400 18px/1.65 Spectral,Georgia,serif;
+  background:
+    radial-gradient(1100px 560px at 6% -6%,#fffdf4 0,transparent 60%),
+    radial-gradient(900px 540px at 104% 30%,#f3e3c2 0,transparent 62%),
+    radial-gradient(820px 520px at -4% 88%,#f6e8d2 0,transparent 60%),
+    repeating-linear-gradient(112deg,rgba(184,134,47,.045) 0 2px,transparent 2px 22px),
+    repeating-linear-gradient(24deg,rgba(122,18,32,.03) 0 1px,transparent 1px 30px),
+    var(--ivory);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  overflow-x:hidden;
+}
+::selection{background:var(--gold-pale);color:var(--crimson-deep)}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.18;margin:0}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--crimson)}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+
+/* ---------- meander / progress ---------- */
+.meander{height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cpath d='M0 19H39V1H6V15H33V5H12V11H26' fill='none' stroke='%23b8862f' stroke-width='2.2'/%3E%3C/svg%3E") repeat-x center;background-color:var(--marble)}
+#progress{position:fixed;top:0;left:0;height:4px;width:0;z-index:60;background:linear-gradient(90deg,var(--crimson),var(--gold2),var(--crimson));box-shadow:0 1px 8px rgba(184,134,47,.6)}
+
+/* ---------- team header ---------- */
+header.team{
+  position:relative;color:#f8ecd4;overflow:hidden;
+  background:
+    radial-gradient(700px 300px at 85% -40%,rgba(217,169,78,.35),transparent 60%),
+    radial-gradient(500px 260px at 0% 120%,rgba(217,169,78,.18),transparent 60%),
+    linear-gradient(120deg,var(--crimson-deep),var(--crimson) 55%,#5e0e1a);
+  border-bottom:3px solid var(--gold);
+  padding:26px 0 24px;
+}
+header.team::before,header.team::after{
+  content:"";position:absolute;top:0;bottom:0;width:34px;opacity:.35;
+  background:repeating-linear-gradient(90deg,rgba(240,220,178,.5) 0 3px,transparent 3px 9px);
+}
+header.team::before{left:0}header.team::after{right:0}
+.team-kicker{font-family:Jost,sans-serif;letter-spacing:.32em;text-transform:uppercase;font-size:.72rem;color:var(--gold-pale);margin:0 0 6px}
+header.team h2{color:#fff;font-size:clamp(1.15rem,2.6vw,1.5rem);letter-spacing:.04em;margin-bottom:16px}
+header.team h2 .thin{color:var(--gold-pale);font-weight:500}
+.members{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.members li{
+  background:rgba(255,250,238,.07);border:1px solid rgba(240,220,178,.35);
+  border-radius:12px;padding:12px 16px;line-height:1.35;
+  transition:transform .35s cubic-bezier(.2,.8,.25,1),background .35s,border-color .35s;
+}
+.members li:hover{transform:translateY(-4px);background:rgba(255,250,238,.14);border-color:var(--gold2)}
+.members b{font-family:Cinzel,serif;font-size:1rem;letter-spacing:.02em;display:block}
+.members span{font-family:Jost,sans-serif;font-size:.86rem;letter-spacing:.14em;color:var(--gold-pale)}
+
+/* ---------- nav ---------- */
+nav{position:sticky;top:0;z-index:50;background:rgba(253,250,242,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:4px 6px;padding-top:8px;padding-bottom:8px}
+nav a{
+  font-family:Jost,sans-serif;font-size:.92rem;font-weight:500;letter-spacing:.03em;
+  color:var(--ink);text-decoration:none;padding:9px 13px;min-height:38px;
+  display:inline-flex;align-items:center;border-radius:99px;position:relative;
+  transition:color .25s,background .25s,transform .25s;
+}
+nav a:hover{color:var(--crimson);background:#f6ead0;transform:translateY(-1px)}
+nav a.active{background:linear-gradient(120deg,var(--crimson),var(--crimson2));color:#fdf3dc;box-shadow:0 6px 16px rgba(122,18,32,.35)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:64px 0 40px;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:44px;align-items:center;position:relative;z-index:2}
+.eyebrow{font-family:Jost,sans-serif;letter-spacing:.34em;text-transform:uppercase;font-size:.74rem;font-weight:600;color:var(--gold);margin:0 0 14px;display:flex;align-items:center;gap:12px}
+.eyebrow::before{content:"";width:38px;height:2px;background:linear-gradient(90deg,var(--crimson),var(--gold2))}
+h1{font-size:clamp(2.7rem,7vw,4.9rem);font-weight:800;letter-spacing:.01em;color:var(--crimson-deep)}
+h1 .shimmer{
+  background:linear-gradient(100deg,var(--crimson) 20%,var(--gold2) 42%,#fff3cf 50%,var(--gold2) 58%,var(--crimson) 80%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 5.5s ease-in-out infinite;
+}
+@keyframes shimmer{0%,100%{background-position:110% 0}50%{background-position:-10% 0}}
+.lead{font-size:1.28rem;line-height:1.6;color:#4a3423;margin-top:18px}
+.hero .sub{color:var(--soft);font-size:1.02rem}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn{
+  font-family:Jost,sans-serif;font-weight:600;font-size:1rem;letter-spacing:.03em;
+  padding:13px 26px;min-height:50px;border-radius:99px;cursor:pointer;border:2px solid var(--crimson);
+  background:linear-gradient(120deg,var(--crimson2),var(--crimson));color:#fdf3dc;text-decoration:none;
+  display:inline-flex;align-items:center;gap:9px;
+  box-shadow:0 12px 26px rgba(122,18,32,.32);
+  transition:transform .3s cubic-bezier(.2,.9,.3,1.4),box-shadow .3s,filter .3s;
+}
+.btn:hover{transform:translateY(-3px);box-shadow:0 18px 34px rgba(122,18,32,.4);filter:brightness(1.08)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.ghost{background:transparent;color:var(--crimson);box-shadow:none;border-color:var(--gold)}
+.btn.ghost:hover{background:#f8eed6}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:38px;max-width:620px}
+.stat{background:rgba(255,253,247,.75);border:1px solid var(--line);border-radius:14px;padding:14px 10px;text-align:center;box-shadow:var(--shadow-sm)}
+.stat b{font-family:Cinzel,serif;font-size:1.65rem;color:var(--crimson);display:block;line-height:1.1}
+.stat span{font-family:Jost,sans-serif;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.float-letter{
+  position:absolute;font-family:Cinzel,serif;font-weight:700;color:rgba(122,18,32,.10);
+  pointer-events:none;z-index:1;animation:drift 9s ease-in-out infinite alternate;user-select:none;
+}
+@keyframes drift{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-34px) rotate(5deg)}}
+.wheel-wrap{position:relative;text-align:center}
+.wheel-wrap::before{
+  content:"";position:absolute;inset:6% 4%;border-radius:50%;
+  background:radial-gradient(circle,rgba(217,169,78,.4),transparent 65%);
+  filter:blur(18px);animation:pulse 5s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+#wheel{width:100%;max-width:440px;height:auto;display:block;margin:auto;position:relative;filter:drop-shadow(0 24px 34px rgba(77,10,20,.3))}
+#wheel .inner{transition:transform .9s cubic-bezier(.25,1.15,.35,1)}
+.wheel-caption{font-family:Jost,sans-serif;font-size:.86rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin-top:10px}
+.wheel-caption b{color:var(--crimson)}
+
+/* ---------- sections ---------- */
+section{padding:56px 0 10px}
+.sec-head{margin-bottom:26px}
+.sec-num{font-family:Cinzel,serif;color:var(--gold);font-size:.95rem;letter-spacing:.3em;margin:0 0 4px}
+h2.title{font-size:clamp(1.8rem,4vw,2.6rem);color:var(--crimson-deep);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h2.title::after{content:"";flex:1;min-width:60px;height:2px;background:linear-gradient(90deg,var(--gold2),transparent)}
+.sec-head p{color:var(--soft);margin-top:10px;font-size:1.05rem}
+h3.sub{font-size:1.25rem;color:var(--crimson);margin:34px 0 10px}
+.panel{
+  background:linear-gradient(180deg,var(--paper),#fbf4e2);
+  border:1px solid var(--line);border-radius:20px;padding:26px;
+  box-shadow:var(--shadow-sm);
+}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+label{display:block;font-family:Jost,sans-serif;font-weight:600;font-size:.92rem;letter-spacing:.05em;margin:16px 0 7px;color:#4a3423}
+label:first-child{margin-top:0}
+textarea,input[type=text],select{
+  width:100%;font:inherit;font-size:1.05rem;padding:13px 15px;min-height:50px;
+  border:1.5px solid var(--line);background:#fffef9;border-radius:12px;color:var(--ink);
+  transition:border-color .25s,box-shadow .25s;
+}
+textarea{min-height:104px;resize:vertical}
+textarea:focus,input[type=text]:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(217,169,78,.25)}
+input[type=range]{width:100%;accent-color:var(--crimson);height:40px;cursor:pointer}
+.key-row{display:flex;align-items:center;gap:16px}
+.key-badge{
+  font-family:Cinzel,serif;font-weight:800;font-size:1.5rem;color:#fdf3dc;flex:none;
+  width:62px;height:62px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,var(--crimson2),var(--crimson-deep));
+  border:3px solid var(--gold2);box-shadow:0 10px 22px rgba(122,18,32,.35);
+}
+.key-badge.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{40%{transform:scale(1.18) rotate(-4deg)}}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.out{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1.12rem;
+  background:linear-gradient(180deg,#fffef9,#fdf6e3);
+  border:2px dashed var(--gold);border-radius:14px;padding:16px 18px;min-height:76px;
+  word-break:break-word;white-space:pre-wrap;color:var(--crimson-deep);
+}
+.out.flash{animation:flash .6s ease}
+@keyframes flash{0%{background:#f7e3ae;transform:scale(1.012)}100%{background:#fdf6e3}}
+.hint{font-size:.95rem;color:var(--soft);margin-top:12px}
+.map-strip{margin-top:22px;background:rgba(255,253,247,.8);border:1px solid var(--line);border-radius:16px;padding:16px;overflow:hidden}
+.map-strip h4{margin:0 0 12px;font-family:Jost,sans-serif;font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);font-weight:600}
+.map-rows{display:grid;gap:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem}
+.map-row{display:flex;gap:3px}
+.map-row span{flex:1;text-align:center;padding:5px 0;border-radius:6px;min-width:0}
+.map-row.plain span{background:#f3e8cf;color:#5b4326;font-weight:700}
+.map-row.cipher span{background:var(--crimson);color:#f8ecd4;transition:background .3s}
+.map-row.arrow span{color:var(--gold);padding:0;font-size:.7rem;line-height:1}
+
+/* formula + example */
+.formulas{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0}
+.formula{
+  background:linear-gradient(135deg,#3a0d16,var(--crimson-deep));color:#f6e7c8;
+  border-radius:18px;padding:24px;border:1px solid var(--gold);
+  box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.formula::after{content:"§";position:absolute;right:14px;top:-16px;font-family:Cinzel,serif;font-size:5.5rem;color:rgba(217,169,78,.16)}
+.formula .tag{font-family:Jost,sans-serif;letter-spacing:.28em;text-transform:uppercase;font-size:.72rem;color:var(--gold2);margin:0 0 8px}
+.formula .eq{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(1.25rem,3.4vw,1.7rem);margin:0;color:#fff6df}
+.formula .note{color:#e8d3ac;font-size:.95rem;margin:8px 0 0}
+table{border-collapse:collapse;width:100%;font-size:.98rem;background:var(--paper);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm)}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #eee0c2;vertical-align:top}
+th{background:linear-gradient(120deg,var(--crimson),var(--crimson2));color:#f8ecd4;font-family:Jost,sans-serif;font-weight:600;letter-spacing:.05em;font-size:.9rem}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .25s}
+tbody tr:hover{background:#faf0d8}
+tr.hit td{background:#e7f2e4;font-weight:600;color:#1e4d35}
+.table-wrap{overflow-x:auto;border-radius:14px}
+.hello-flow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:20px 0 6px}
+.letter-tiles{display:flex;gap:6px}
+.tile{
+  width:46px;height:56px;display:grid;place-items:center;border-radius:10px;
+  font-family:Cinzel,serif;font-weight:800;font-size:1.35rem;
+  background:linear-gradient(180deg,#fffdf4,#f3e5c4);border:1.5px solid var(--gold);
+  box-shadow:0 6px 14px rgba(184,134,47,.25);
+  animation:tileBob 3.2s ease-in-out infinite;
+}
+.tile.cipher{background:linear-gradient(180deg,var(--crimson2),var(--crimson-deep));color:#f8ecd4;border-color:var(--gold2)}
+@keyframes tileBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.flow-arrow{font-size:1.6rem;color:var(--gold);animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:18px}
+.card{
+  background:linear-gradient(180deg,var(--paper),#fbf3df);
+  border:1px solid var(--line);border-radius:18px;padding:24px;position:relative;overflow:hidden;
+  box-shadow:var(--shadow-sm);
+  transition:transform .4s cubic-bezier(.2,.9,.3,1.3),box-shadow .4s,border-color .4s;
+}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,var(--crimson),var(--gold2),var(--crimson));background-size:200% 100%;transition:background-position .6s}
+.card:hover{transform:translateY(-7px);box-shadow:var(--shadow);border-color:var(--gold2)}
+.card:hover::before{background-position:100% 0}
+.card .numeral{font-family:Cinzel,serif;font-weight:800;font-size:1.9rem;color:rgba(184,134,47,.4);line-height:1;display:block;margin-bottom:10px}
+.card h3{font-size:1.12rem;color:var(--crimson);margin-bottom:8px}
+.card p{margin:0;color:#4a3423;font-size:1rem}
+.pill{display:inline-block;padding:5px 15px;border-radius:99px;font-family:Jost,sans-serif;font-size:.85rem;font-weight:600;letter-spacing:.04em;color:#fff}
+.pill.bad{background:linear-gradient(120deg,#b03a3a,var(--bad));box-shadow:0 6px 16px rgba(155,44,44,.35)}
+
+/* attacks */
+.bars{display:flex;align-items:flex-end;gap:3px;height:150px;border-bottom:3px solid var(--crimson-deep);padding-top:10px}
+.bars div{flex:1;min-height:2px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--crimson2),var(--crimson-deep));transition:height .8s cubic-bezier(.2,.9,.3,1)}
+.bars div.peak{background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 0 14px rgba(217,169,78,.75)}
+.bars.ref div{background:linear-gradient(180deg,#cfa14f,#a67c3d)}
+.bars.ref div.peak{background:linear-gradient(180deg,var(--crimson2),var(--crimson))}
+.letters{display:flex;gap:3px;font-family:Jost,sans-serif;font-size:.68rem;color:var(--soft);margin-top:5px}
+.letters span{flex:1;text-align:center;min-width:0}
+.chart-legend{display:flex;gap:20px;flex-wrap:wrap;font-family:Jost,sans-serif;font-size:.88rem;color:var(--soft);margin-bottom:6px}
+.chart-legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:7px;vertical-align:-2px}
+.guess-box{margin-top:18px;background:#f8eed3;border:1px solid var(--gold);border-radius:12px;padding:14px 18px;font-size:1.02rem}
+.kp-grid{display:grid;grid-template-columns:1fr auto 1fr auto;gap:14px;align-items:end}
+.kp-result{font-family:Cinzel,serif;font-weight:800;font-size:1.3rem;color:var(--crimson);background:#f8eed3;border:1.5px dashed var(--gold);border-radius:12px;padding:12px 18px;text-align:center;min-height:54px;display:grid;place-items:center}
+.kp-arrow{font-size:1.5rem;color:var(--gold);padding-bottom:12px}
+
+/* phases */
+ol.phases{counter-reset:p;list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+ol.phases li{
+  counter-increment:p;background:linear-gradient(180deg,var(--paper),#fbf3df);
+  border:1px solid var(--line);border-radius:16px;padding:20px;position:relative;
+  box-shadow:var(--shadow-sm);transition:transform .4s cubic-bezier(.2,.9,.3,1.3),box-shadow .4s;
+}
+ol.phases li:hover{transform:translateY(-6px) rotate(-.5deg);box-shadow:var(--shadow)}
+ol.phases li::before{
+  content:counter(p,upper-roman);display:grid;place-items:center;
+  width:46px;height:46px;border-radius:50%;margin-bottom:12px;
+  font-family:Cinzel,serif;font-weight:800;color:#f8ecd4;
+  background:radial-gradient(circle at 32% 28%,var(--crimson2),var(--crimson-deep));
+  border:2.5px solid var(--gold2);box-shadow:0 8px 18px rgba(122,18,32,.3);
+}
+ol.phases h3{font-size:1.05rem;color:var(--crimson);margin-bottom:6px}
+ol.phases p{margin:0;font-size:.97rem;color:#4a3423}
+
+footer{margin-top:70px;background:linear-gradient(160deg,#2e0810,var(--crimson-deep));color:#ecd9b4;padding-bottom:34px}
+footer .meander{background-color:transparent;margin-bottom:26px;opacity:.8}
+footer .foot-title{font-family:Cinzel,serif;font-size:1.3rem;color:#fff6df;margin:0 0 8px}
+footer p{color:#d9c294;font-size:.98rem}
+.laurel{display:block;margin:0 auto 14px;opacity:.95}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(34px);transition:opacity .85s ease,transform .85s cubic-bezier(.16,.84,.3,1)}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}.rv.d4{transition-delay:.32s}
+
+@media(max-width:880px){
+  .hero-grid{grid-template-columns:1fr;gap:30px}
+  #wheel{max-width:340px}
+  .grid2,.formulas{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .kp-grid{grid-template-columns:1fr 1fr}
+  .kp-arrow{display:none}
+  .kp-result{grid-column:1/-1}
+  html{scroll-padding-top:118px}
+  .members{grid-template-columns:1fr 1fr;gap:9px}
+  .members li{padding:10px 12px}
+  .members b{font-size:.9rem}
+  .members span{font-size:.72rem;letter-spacing:.05em}
+  .team-kicker{letter-spacing:.16em;font-size:.66rem}
+  header.team{padding:20px 0 18px}
+  nav .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding-top:6px;padding-bottom:6px}
+  nav a{justify-content:center;text-align:center;font-size:.78rem;padding:7px 3px;min-height:40px;line-height:1.15}
+  .hero{padding-top:40px}
+  section{padding-top:44px}
+  .panel{padding:20px}
+  .map-rows{font-size:.62rem}
+  .tile{width:38px;height:48px;font-size:1.15rem}
+  th,td{padding:9px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<header class="team">
+  <div class="wrap">
+    <p class="team-kicker">Information Security · Course Project</p>
+    <h2>Submitted by <span class="thin">— the team</span></h2>
+    <ul class="members">
+      <li><b>Eman Fatima</b><span>25011598-141</span></li>
+      <li><b>Kainat Fatima</b><span>25011598-136</span></li>
+      <li><b>Zaheena Zaheer</b><span>25011598-128</span></li>
+      <li><b>Sana Nazakat</b><span>25011598-078</span></li>
+    </ul>
+  </div>
+</header>
+<div class="meander" aria-hidden="true"></div>
+
+<nav aria-label="Sections"><div class="wrap" id="navwrap">
+  <a href="#demo">Live Demo</a><a href="#how">How It Works</a><a href="#limits">Limitations</a><a href="#attacks">Attacks</a><a href="#counter">Countermeasures</a><a href="#uses">Real-Life Uses</a><a href="#variants">Variants</a><a href="#se">SE Approach</a>
+</div></nav>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <div class="hero" id="top">
+    <span class="float-letter" style="left:2%;top:6%;font-size:4.4rem">A</span>
+    <span class="float-letter" style="left:44%;top:2%;font-size:3rem;animation-delay:-2s">K</span>
+    <span class="float-letter" style="left:8%;bottom:4%;font-size:3.4rem;animation-delay:-4s">R</span>
+    <span class="float-letter" style="right:38%;bottom:10%;font-size:2.6rem;animation-delay:-1s">X</span>
+    <span class="float-letter" style="right:3%;top:10%;font-size:3.8rem;animation-delay:-3s">D</span>
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow rv in">Est. ~50 BC · Rome</p>
+        <h1>The <span class="shimmer">Caesar</span><br>Cipher Lab</h1>
+        <p class="lead">A substitution cipher that shifts every letter by a fixed number of places. Julius Caesar used a shift of <b>3</b> to protect military messages — roughly 2,000 years ago.</p>
+        <p class="sub">This project explains the algorithm, shows exactly how it is broken, and lets you try it live. Turn the wheel, encrypt a message, then attack it yourself.</p>
+        <div class="hero-cta">
+          <a class="btn" href="#demo">Try the live demo ↓</a>
+          <a class="btn ghost" href="#attacks">Break the cipher</a>
+        </div>
+        <div class="stats">
+          <div class="stat rv"><b data-count="2000">2,000</b><span>Years old</span></div>
+          <div class="stat rv d1"><b data-count="25">25</b><span>Possible keys</span></div>
+          <div class="stat rv d2"><b data-count="26">26</b><span>Letters shifted</span></div>
+          <div class="stat rv d3"><b data-count="1">1</b><span>Letter to break it</span></div>
+        </div>
+      </div>
+      <div class="wheel-wrap rv in">
+        <svg id="wheel" viewBox="0 0 400 400" role="img" aria-label="Cipher wheel: plain letters on the outer ring, cipher letters on the rotating inner ring"></svg>
+        <p class="wheel-caption">Cipher wheel · key <b id="wheelKey">K = 3</b></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEMO -->
+  <section id="demo">
+    <div class="sec-head rv">
+      <p class="sec-num">· I ·</p>
+      <h2 class="title">Live Encrypt &amp; Decrypt</h2>
+      <p>Type a message, choose the shift (the secret key), and watch the wheel above turn to match. Letters shift, case is kept, and digits and punctuation are left alone.</p>
+    </div>
+    <div class="panel">
+      <div class="grid2">
+        <div>
+          <label for="msg">Message</label>
+          <textarea id="msg">Attack at dawn</textarea>
+          <label for="shift">Shift (key K) — drag to turn the wheel</label>
+          <div class="key-row">
+            <div class="key-badge" id="keyBadge" aria-hidden="true">3</div>
+            <input type="range" id="shift" min="1" max="25" value="3" aria-valuetext="Shift 3">
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="enc" type="button">Encrypt →</button>
+            <button class="btn ghost" id="dec" type="button">← Decrypt</button>
+          </div>
+        </div>
+        <div>
+          <label for="res">Result</label>
+          <div id="res" class="out" aria-live="polite"></div>
+          <div class="btn-row">
+            <button class="btn ghost" id="copyBtn" type="button">Copy result</button>
+            <button class="btn ghost" id="swapBtn" type="button">Use result as input ↺</button>
+          </div>
+          <p class="hint" id="modeHint">Encrypted with K = 3 — Caesar's own shift. Try decrypting the result with the same key to get your message back.</p>
+        </div>
+      </div>
+      <div class="map-strip" aria-label="Alphabet mapping for the current key">
+        <h4>Alphabet mapping · plain → cipher</h4>
+        <div class="map-rows">
+          <div class="map-row plain" id="mapPlain"></div>
+          <div class="map-row arrow" id="mapArrow"></div>
+          <div class="map-row cipher" id="mapCipher"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section id="how">
+    <div class="sec-head rv">
+      <p class="sec-num">· II ·</p>
+      <h2 class="title">How the Algorithm Works</h2>
+      <p>Each letter is replaced by the letter a fixed number of positions further along the alphabet. After Z it wraps back to A. The shift is the secret key — so there are only 25 usable keys.</p>
+    </div>
+    <div class="formulas">
+      <div class="formula rv"><p class="tag">Encryption</p><p class="eq">C = (P + K) mod 26</p><p class="note">P = plain letter, C = cipher letter, K = key (A = 0, B = 1, … Z = 25)</p></div>
+      <div class="formula rv d1"><p class="tag">Decryption</p><p class="eq">P = (C − K) mod 26</p><p class="note">Same method, shift reversed. The mod 26 is what makes X wrap around to A.</p></div>
+    </div>
+
+    <h3 class="sub rv">Worked example — HELLO with K = 3</h3>
+    <div class="hello-flow rv" aria-label="HELLO encrypts to KHOOR">
+      <div class="letter-tiles"><span class="tile">H</span><span class="tile" style="animation-delay:.15s">E</span><span class="tile" style="animation-delay:.3s">L</span><span class="tile" style="animation-delay:.45s">L</span><span class="tile" style="animation-delay:.6s">O</span></div>
+      <span class="flow-arrow" aria-hidden="true">➜</span>
+      <div class="letter-tiles"><span class="tile cipher">K</span><span class="tile cipher" style="animation-delay:.15s">H</span><span class="tile cipher" style="animation-delay:.3s">O</span><span class="tile cipher" style="animation-delay:.45s">O</span><span class="tile cipher" style="animation-delay:.6s">R</span></div>
+    </div>
+    <div class="table-wrap rv">
+      <table>
+        <thead><tr><th>Plain letter</th><th>Number (P)</th><th>(P + 3) mod 26</th><th>Cipher letter</th></tr></thead>
+        <tbody>
+          <tr><td>H</td><td>7</td><td>10</td><td><b>K</b></td></tr>
+          <tr><td>E</td><td>4</td><td>7</td><td><b>H</b></td></tr>
+          <tr><td>L</td><td>11</td><td>14</td><td><b>O</b></td></tr>
+          <tr><td>L</td><td>11</td><td>14</td><td><b>O</b></td></tr>
+          <tr><td>O</td><td>14</td><td>17</td><td><b>R</b></td></tr>
+          <tr><td>X</td><td>23</td><td>(23 + 3) mod 26 = 0</td><td><b>A</b> — wraps around</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint rv">So <b>HELLO → KHOOR</b>. Decryption uses the same method with the shift reversed: KHOOR shifted back by 3 gives HELLO again.</p>
+  </section>
+
+  <!-- LIMITATIONS -->
+  <section id="limits">
+    <div class="sec-head rv">
+      <p class="sec-num">· III ·</p>
+      <h2 class="title">Limitations &amp; Drawbacks</h2>
+      <p>Beautiful in its simplicity — and broken by it. Five weaknesses make the Caesar cipher unsafe for anything real.</p>
+    </div>
+    <div class="cards">
+      <article class="card rv"><span class="numeral">I</span><h3>Tiny key space</h3><p>Only 25 possible keys. A computer tries all of them instantly — a human can too, in minutes.</p></article>
+      <article class="card rv d1"><span class="numeral">II</span><h3>Letter patterns survive</h3><p>Each plain letter always maps to the same cipher letter, so the frequency of letters in the language shows straight through.</p></article>
+      <article class="card rv d2"><span class="numeral">III</span><h3>No diffusion</h3><p>Changing one letter of the message changes only one letter of the output. Nothing spreads or mixes.</p></article>
+      <article class="card rv d3"><span class="numeral">IV</span><h3>Word shapes stay</h3><p>Word lengths, spaces and repeated words remain visible, handing attackers extra clues for free.</p></article>
+      <article class="card rv d4"><span class="numeral">V</span><h3>Violates Kerckhoffs's principle</h3><p>Security depends on the method staying hidden. Once the method is known, only 25 keys protect the message.</p></article>
+    </div>
+  </section>
+
+  <!-- ATTACKS -->
+  <section id="attacks">
+    <div class="sec-head rv">
+      <p class="sec-num">· IV ·</p>
+      <h2 class="title">Attacks on the Cipher</h2>
+      <p>Four classic ways in — and the first two you can run yourself, right here, on any ciphertext.</p>
+    </div>
+
+    <h3 class="sub rv">1 · Brute force — try every key</h3>
+    <p class="rv">There are only 25 keys, so try them all and read the results. Paste a ciphertext below; the most English-looking line is highlighted.</p>
+    <div class="panel">
+      <label for="ct">Ciphertext</label>
+      <input type="text" id="ct" value="Wkh txlfn eurzq ira mxpsv ryhu wkh odcb grj">
+      <div class="table-wrap" style="margin-top:16px;max-height:340px;overflow-y:auto">
+        <table id="bf" aria-label="All 25 possible decryptions"></table>
+      </div>
+    </div>
+
+    <h3 class="sub rv">2 · Frequency analysis — let the language betray it</h3>
+    <p class="rv">In English, <b>E</b> is the most common letter, then T and A. The tallest bar in the ciphertext is probably E in disguise — which gives the shift directly.</p>
+    <div class="panel">
+      <div class="chart-legend">
+        <span><i style="background:linear-gradient(180deg,#9c1b2e,#4d0a14)"></i>Your ciphertext</span>
+        <span><i style="background:linear-gradient(180deg,#cfa14f,#a67c3d)"></i>Typical English</span>
+        <span><i style="background:#d9a94e"></i>Tallest bar</span>
+      </div>
+      <div class="bars" id="f1" role="img" aria-label="Ciphertext letter frequencies"></div><div class="letters" id="l1"></div>
+      <div class="bars ref" id="f2" style="margin-top:16px" role="img" aria-label="English letter frequencies"></div><div class="letters" id="l2"></div>
+      <div class="guess-box" id="guess" aria-live="polite"></div>
+    </div>
+    <p class="hint rv">Frequency analysis works best on longer texts. Short messages may not follow the usual pattern — which is why brute force is the safer first step.</p>
+
+    <h3 class="sub rv">3 · Known-plaintext attack — one letter is enough</h3>
+    <p class="rv">If the attacker knows even one pair — say the plain letter <b>A</b> appears as <b>D</b> — the key falls out: K = D − A = 3. Try any pair:</p>
+    <div class="panel">
+      <div class="kp-grid">
+        <div><label for="kpPlain">Known plain letter</label><select id="kpPlain"></select></div>
+        <span class="kp-arrow" aria-hidden="true">➜</span>
+        <div><label for="kpCipher">Seen as cipher letter</label><select id="kpCipher"></select></div>
+        <div class="kp-result" id="kpResult" aria-live="polite">K = 3</div>
+      </div>
+      <p class="hint">One matching letter breaks the whole cipher — every other letter uses the same shift.</p>
+    </div>
+
+    <h3 class="sub rv">4 · Ciphertext-only &amp; chosen-plaintext</h3>
+    <div class="grid2">
+      <article class="card rv"><h3>Chosen-plaintext</h3><p>Feed the cipher a chosen plaintext such as “A” and the output letter reveals the key at once: A → D means K = 3.</p></article>
+      <article class="card rv d1"><h3>Ciphertext-only</h3><p>Even with nothing but the ciphertext, the attack succeeds — through brute force or frequency analysis, exactly as shown above.</p></article>
+    </div>
+  </section>
+
+  <!-- COUNTERMEASURES -->
+  <section id="counter">
+    <div class="sec-head rv">
+      <p class="sec-num">· V ·</p>
+      <h2 class="title">Countermeasures</h2>
+      <p>The Caesar cipher cannot be made secure by tweaking it. These steps reduce the weakness — or move to something stronger.</p>
+    </div>
+    <div class="table-wrap rv">
+      <table>
+        <thead><tr><th>Attack</th><th>Protection</th></tr></thead>
+        <tbody>
+          <tr><td><b>Brute force</b></td><td>Larger key space: use ciphers with long keys, such as AES with 128 or 256 bits.</td></tr>
+          <tr><td><b>Frequency analysis</b></td><td>Polyalphabetic ciphers (Vigenère) that use a different shift for each position, or modern block ciphers with diffusion.</td></tr>
+          <tr><td><b>Known-plaintext</b></td><td>Algorithms designed to resist it, plus keys that are never reused.</td></tr>
+          <tr><td><b>Visible word patterns</b></td><td>Remove spaces and punctuation, or encrypt in fixed blocks.</td></tr>
+          <tr><td><b>Everything</b></td><td>Use modern, well-reviewed standards (AES, ChaCha20) and never invent your own cipher.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint rv">Applying Caesar twice with shifts 3 and 5 is the same as one shift of 8 — so doubling it gives no extra strength.</p>
+  </section>
+
+  <!-- USES -->
+  <section id="uses">
+    <div class="sec-head rv">
+      <p class="sec-num">· VI ·</p>
+      <h2 class="title">Real-Life Applications</h2>
+      <p>Not for secrets any more — but very much alive in classrooms, puzzles and history books.</p>
+    </div>
+    <div class="cards">
+      <article class="card rv"><span class="numeral">SPQR</span><h3>History</h3><p>Used by Julius Caesar for military letters. His successor Augustus used a shift of 1.</p></article>
+      <article class="card rv d1"><span class="numeral">◐</span><h3>ROT13 on forums</h3><p>Online communities use ROT13 to hide spoilers, puzzle answers and jokes. It hides text from casual eyes, not from attackers.</p></article>
+      <article class="card rv d2"><span class="numeral">✎</span><h3>Teaching</h3><p>Courses use it as the first example of encryption, keys and cryptanalysis — including this project.</p></article>
+      <article class="card rv d3"><span class="numeral">⚑</span><h3>Puzzles &amp; CTFs</h3><p>Escape rooms, geocaching and capture-the-flag contests often include a Caesar layer.</p></article>
+      <article class="card rv d4"><span class="numeral">❦</span><h3>Building block</h3><p>The shift idea sits inside stronger systems such as Vigenère, and is a good first step to understand them.</p></article>
+    </div>
+    <p class="rv" style="margin-top:22px"><span class="pill bad">Not for real security</span>&nbsp; It should never protect passwords, messages or any sensitive data today.</p>
+  </section>
+
+  <!-- VARIANTS -->
+  <section id="variants">
+    <div class="sec-head rv">
+      <p class="sec-num">· VII ·</p>
+      <h2 class="title">Variants of the Family</h2>
+      <p>Small twists on the same idea — some with a key, some with none at all.</p>
+    </div>
+    <div class="table-wrap rv">
+      <table>
+        <thead><tr><th>Variant</th><th>Idea</th><th>Key?</th></tr></thead>
+        <tbody>
+          <tr><td><b>Caesar (K = 3)</b></td><td>Fixed shift of three — Caesar's original.</td><td>Yes — the shift</td></tr>
+          <tr><td><b>ROT13</b></td><td>Shift of 13. Applying it twice returns the original text, so encrypt and decrypt are identical.</td><td>Fixed</td></tr>
+          <tr><td><b>Vigenère</b></td><td>A keyword chooses a different Caesar shift for each position — Caesar, but polyalphabetic.</td><td>Yes — keyword</td></tr>
+          <tr><td><b>Reverse cipher</b></td><td>Writes the message backwards.</td><td>None at all</td></tr>
+          <tr><td><b>Atbash</b></td><td>A becomes Z, B becomes Y. Fixed substitution.</td><td>None</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SE -->
+  <section id="se">
+    <div class="sec-head rv">
+      <p class="sec-num">· VIII ·</p>
+      <h2 class="title">Software Engineering Approach</h2>
+      <p>We built this project in the <b>Waterfall model</b>, because requirements were fixed from the start (the course brief) and each stage had a clear deliverable.</p>
+    </div>
+    <ol class="phases">
+      <li class="rv"><h3>Requirements</h3><p>Study the brief: algorithm, limits, attacks, defences, uses, and a live URL.</p></li>
+      <li class="rv d1"><h3>Design</h3><p>Single-page website with a live tool, plus analysis sections.</p></li>
+      <li class="rv d2"><h3>Implementation</h3><p>HTML, CSS and JavaScript with no backend or libraries.</p></li>
+      <li class="rv d3"><h3>Testing</h3><p>Checked encrypt/decrypt round trips, wrap-around (X, Y, Z) and mixed case.</p></li>
+      <li class="rv d4"><h3>Deployment</h3><p>Hosted as a static site so it opens from a public link.</p></li>
+    </ol>
+    <h3 class="sub rv">Requirements met</h3>
+    <div class="table-wrap rv">
+      <table>
+        <thead><tr><th>Requirement</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td>Functional: encrypt and decrypt text with a chosen key</td><td>Live demo</td></tr>
+          <tr><td>Functional: demonstrate attacks</td><td>Brute-force table, frequency chart</td></tr>
+          <tr><td>Non-functional: runs in any browser, works on phones</td><td>Responsive static page</td></tr>
+          <tr><td>Non-functional: no data leaves the browser</td><td>All logic runs client-side</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="meander" aria-hidden="true"></div>
+  <div class="wrap" style="text-align:center">
+    <svg class="laurel" width="120" height="34" viewBox="0 0 120 34" aria-hidden="true">
+      <g fill="none" stroke="#d9a94e" stroke-width="2" stroke-linecap="round">
+        <path d="M58 30 C40 28 22 20 12 6"/><path d="M62 30 C80 28 98 20 108 6"/>
+      </g>
+      <g fill="#d9a94e">
+        <ellipse cx="20" cy="12" rx="6" ry="3" transform="rotate(-38 20 12)"/><ellipse cx="32" cy="19" rx="6" ry="3" transform="rotate(-26 32 19)"/><ellipse cx="45" cy="24" rx="6" ry="3" transform="rotate(-14 45 24)"/>
+        <ellipse cx="100" cy="12" rx="6" ry="3" transform="rotate(38 100 12)"/><ellipse cx="88" cy="19" rx="6" ry="3" transform="rotate(26 88 19)"/><ellipse cx="75" cy="24" rx="6" ry="3" transform="rotate(14 75 24)"/>
+        <circle cx="60" cy="27" r="3.4"/>
+      </g>
+    </svg>
+    <p class="foot-title">Caesar Cipher — Information Security Project</p>
+    <p>Eman Fatima · Kainat Fatima · Zaheena Zaheer · Sana Nazakat<br>
+    <i>“Veni, vidi, vici” — I came, I saw, I conquered. The cipher, however, did not survive.</i></p>
+  </div>
+</footer>
+
+<script>
+var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+var EN = [8.2,1.5,2.8,4.3,12.7,2.2,2.0,6.1,7.0,0.15,0.77,4.0,2.4,6.7,7.5,1.9,0.095,6.0,6.3,9.1,2.8,0.98,2.4,0.15,2.0,0.074];
+function $(id){ return document.getElementById(id); }
+function shiftText(t,k){
+  return t.replace(/[a-z]/gi,function(c){
+    var b = (c <= 'Z') ? 65 : 97;
+    return String.fromCharCode((c.charCodeAt(0)-b+k%26+26)%26+b);
+  });
+}
+
+/* ---------- cipher wheel ---------- */
+(function buildWheel(){
+  var h = '';
+  h += '<defs><radialGradient id="wg" cx="38%" cy="32%"><stop offset="0%" stop-color="#9c1b2e"/><stop offset="100%" stop-color="#4d0a14"/></radialGradient>'
+     + '<radialGradient id="ig" cx="40%" cy="34%"><stop offset="0%" stop-color="#fffdf4"/><stop offset="100%" stop-color="#f0dcb2"/></radialGradient></defs>';
+  h += '<circle cx="200" cy="200" r="194" fill="url(#wg)" stroke="#d9a94e" stroke-width="4"/>';
+  h += '<circle cx="200" cy="200" r="152" fill="none" stroke="#d9a94e" stroke-width="2" stroke-dasharray="3 6"/>';
+  for (var i=0;i<26;i++){
+    var a = i*360/26;
+    h += '<text x="200" y="40" transform="rotate('+a+' 200 200)" text-anchor="middle" fill="#f8ecd4" font-family="Cinzel,serif" font-size="23" font-weight="700">'+A[i]+'</text>';
+  }
+  h += '<g class="inner" id="innerw"><circle cx="200" cy="200" r="142" fill="url(#ig)" stroke="#b8862f" stroke-width="3"/>';
+  for (var j=0;j<26;j++){
+    var b = j*360/26;
+    h += '<text x="200" y="88" transform="rotate('+b+' 200 200)" text-anchor="middle" fill="#7a1220" font-family="Cinzel,serif" font-size="21" font-weight="600">'+A[j]+'</text>';
+  }
+  h += '<circle cx="200" cy="200" r="74" fill="#7a1220" stroke="#d9a94e" stroke-width="3"/>'
+     + '<text id="wk" x="200" y="196" text-anchor="middle" font-family="Cinzel,serif" font-size="15" letter-spacing="3" fill="#f0dcb2">KEY</text>'
+     + '<text id="wkn" x="200" y="234" text-anchor="middle" font-family="Cinzel,serif" font-size="42" font-weight="800" fill="#fff6df">3</text></g>';
+  h += '<path d="M200 0 L188 -0 L200 20 L212 0 Z" fill="#d9a94e" transform="translate(0,2)"/>';
+  $('wheel').innerHTML = h;
+})();
+function turn(k){
+  var inner = $('innerw');
+  inner.style.transformOrigin = '200px 200px';
+  inner.style.transform = 'rotate(' + (-k*360/26) + 'deg)';
+  var wk = $('wk'), wkn = $('wkn');
+  wk.setAttribute('transform','rotate('+(k*360/26)+' 200 200)');
+  wkn.setAttribute('transform','rotate('+(k*360/26)+' 200 200)');
+  wkn.textContent = k;
+  $('wheelKey').textContent = 'K = ' + k;
+}
+
+/* ---------- alphabet mapping strip ---------- */
+function renderMap(k){
+  var plain='', arrow='', cipher='';
+  for (var i=0;i<26;i++){
+    plain  += '<span>'+A[i]+'</span>';
+    arrow  += '<span>↓</span>';
+    cipher += '<span>'+A[(i+k)%26]+'</span>';
+  }
+  $('mapPlain').innerHTML = plain;
+  $('mapArrow').innerHTML = arrow;
+  $('mapCipher').innerHTML = cipher;
+}
+
+/* ---------- demo tool ---------- */
+var sh = $('shift'), mode = 'enc';
+function key(){ return parseInt(sh.value,10); }
+function run(flash){
+  var k = key();
+  $('res').textContent = shiftText($('msg').value, mode==='enc' ? k : -k);
+  $('modeHint').textContent = mode==='enc'
+    ? 'Encrypted with K = '+k+'. Decrypt the result with the same key to get your message back.'
+    : 'Decrypted with K = '+k+'. Encrypt the result with the same key to restore the ciphertext.';
+  if (flash){
+    var r = $('res'); r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
+  }
+}
+sh.addEventListener('input', function(){
+  var k = key();
+  var badge = $('keyBadge');
+  badge.textContent = k;
+  badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop');
+  sh.setAttribute('aria-valuetext','Shift '+k);
+  turn(k); renderMap(k); run(false);
+});
+$('msg').addEventListener('input', function(){ run(false); });
+$('enc').addEventListener('click', function(){ mode='enc'; run(true); });
+$('dec').addEventListener('click', function(){ mode='dec'; run(true); });
+$('swapBtn').addEventListener('click', function(){
+  $('msg').value = $('res').textContent;
+  mode = (mode==='enc') ? 'dec' : 'enc';
+  run(true);
+});
+$('copyBtn').addEventListener('click', function(){
+  var btn = this, text = $('res').textContent;
+  function done(){ btn.textContent = 'Copied ✓'; setTimeout(function(){ btn.textContent='Copy result'; },1600); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); done();
+  }
+});
+turn(3); renderMap(3); run(false);
+
+/* ---------- brute force ---------- */
+var COMMON = ['THE','AND','OVER','QUICK','BROWN','FOX','ATTACK','DAWN','IS','OF','TO','IN','HELLO','LAZY','DOG','AT','JUMPS','MEET','SECRET','MESSAGE','YOU','ARE','THIS','WITH','FOR'];
+function score(t){
+  var words = t.toUpperCase().split(/[^A-Z]+/), s = 0, i;
+  for (i=0;i<words.length;i++) if (COMMON.indexOf(words[i])>-1) s += 3;
+  var letters = t.toUpperCase().replace(/[^A-Z]/g,''), f = [], n = letters.length;
+  for (i=0;i<26;i++) f[i]=0;
+  for (i=0;i<n;i++) f[letters.charCodeAt(i)-65]++;
+  if (n>0){
+    var chi = 0;
+    for (i=0;i<26;i++){ var exp = EN[i]/100*n, d = f[i]-exp; chi += d*d/Math.max(exp,0.01); }
+    s -= chi/Math.max(n,1);
+  }
+  return s;
+}
+function brute(){
+  var c = $('ct').value, rows = [], best = -Infinity, bk = 0, i;
+  for (i=1;i<=25;i++){
+    var p = shiftText(c,-i), sc = score(p);
+    rows.push([i,p]); if (sc>best){ best=sc; bk=i; }
+  }
+  var html = '<thead><tr><th>Key</th><th>Possible plaintext</th><th></th></tr></thead><tbody>';
+  for (i=0;i<rows.length;i++){
+    var hit = rows[i][0]===bk && c.replace(/[^A-Za-z]/g,'').length>0;
+    html += '<tr class="'+(hit?'hit':'')+'"><td><b>'+rows[i][0]+'</b></td><td class="pt"></td><td>'+(hit?'★ most likely':'')+'</td></tr>';
+  }
+  html += '</tbody>';
+  $('bf').innerHTML = html;
+  var trs = $('bf').querySelectorAll('tbody tr');
+  for (i=0;i<trs.length;i++) trs[i].querySelector('.pt').textContent = rows[i][1];
+}
+
+/* ---------- frequency analysis ---------- */
+function freq(){
+  var t = $('ct').value.toUpperCase().replace(/[^A-Z]/g,''), f = [], i;
+  for (i=0;i<26;i++) f[i]=0;
+  for (i=0;i<t.length;i++) f[t.charCodeAt(i)-65]++;
+  var mx = Math.max.apply(null, f.concat([1]));
+  var top = f.indexOf(Math.max.apply(null,f));
+  $('f1').innerHTML = f.map(function(v,i){
+    return '<div class="'+(v===mx&&t.length?'peak':'')+'" style="height:'+(v/mx*100)+'%" title="'+A[i]+': '+v+'"></div>';
+  }).join('');
+  $('f2').innerHTML = EN.map(function(v,i){
+    return '<div class="'+(i===4?'peak':'')+'" style="height:'+(v/12.7*100)+'%" title="'+A[i]+': '+v+'%"></div>';
+  }).join('');
+  var L = A.split('').map(function(x){ return '<span>'+x+'</span>'; }).join('');
+  $('l1').innerHTML = L; $('l2').innerHTML = L;
+  if (!t.length){ $('guess').textContent = 'Type a ciphertext above to see the analysis.'; return; }
+  var k = (top-4+26)%26;
+  $('guess').innerHTML = 'Most common cipher letter: <b>'+A[top]+'</b> ('+f[top]+' times). If it stands for <b>E</b>, the key is <b>K = '+k+'</b> — check that row in the brute-force table above.';
+}
+$('ct').addEventListener('input', function(){ brute(); freq(); });
+brute(); freq();
+
+/* ---------- known-plaintext mini tool ---------- */
+(function(){
+  var opts = A.split('').map(function(c,i){ return '<option value="'+i+'">'+c+'</option>'; }).join('');
+  $('kpPlain').innerHTML = opts;
+  $('kpCipher').innerHTML = opts;
+  $('kpPlain').value = '0';   /* A */
+  $('kpCipher').value = '3';  /* D */
+  function upd(){
+    var p = parseInt($('kpPlain').value,10), c = parseInt($('kpCipher').value,10);
+    var k = (c-p+26)%26;
+    $('kpResult').textContent = 'K = '+A[c]+' − '+A[p]+' = '+k;
+  }
+  $('kpPlain').addEventListener('change', upd);
+  $('kpCipher').addEventListener('change', upd);
+  upd();
+})();
+
+/* ---------- scroll progress + active nav ---------- */
+var navLinks = Array.prototype.slice.call(document.querySelectorAll('#navwrap a'));
+var sections = navLinks.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+function onScroll(){
+  var doc = document.documentElement;
+  var max = doc.scrollHeight - window.innerHeight;
+  $('progress').style.width = (max>0 ? (window.scrollY/max*100) : 0) + '%';
+  var current = -1;
+  sections.forEach(function(s,i){ if (s && s.getBoundingClientRect().top < window.innerHeight*0.4) current = i; });
+  navLinks.forEach(function(a,i){ a.classList.toggle('active', i===current); });
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+/* ---------- reveal on scroll + count-up ---------- */
+var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(el){
+  var target = parseInt(el.getAttribute('data-count'),10);
+  if (reduced){ el.textContent = target.toLocaleString(); return; }
+  var start = null, dur = 1400;
+  function step(ts){
+    if (!start) start = ts;
+    var p = Math.min((ts-start)/dur, 1);
+    var eased = 1-Math.pow(1-p,3);
+    el.textContent = Math.round(target*eased).toLocaleString();
+    if (p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+if ('IntersectionObserver' in window && !reduced){
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting){
+        e.target.classList.add('in');
+        var counters = e.target.querySelectorAll ? e.target.querySelectorAll('[data-count]') : [];
+        Array.prototype.forEach.call(counters, countUp);
+        if (e.target.hasAttribute && e.target.hasAttribute('data-count')) countUp(e.target);
+        io.unobserve(e.target);
+      }
+    });
+  }, {threshold:0.12, rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
+} else {
+  document.querySelectorAll('.rv').forEach(function(el){ el.classList.add('in'); });
+  document.querySelectorAll('[data-count]').forEach(countUp);
+}
+</script>
+</body>
+</html>
